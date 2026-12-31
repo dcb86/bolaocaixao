@@ -1,40 +1,40 @@
-// Read-only bridge to the published Bolão Apps Script.
+// Ponte de leitura dos dados estáticos publicados pelo GitHub Pages.
 const bolaoApi = (() => {
-  const endpoint = 'https://script.google.com/macros/s/AKfycbw7-tJ25HxfNXlFYrX6q8FJ39yFuN4jwLq0_2fNN_192FXT4ogOWcGQRJiCC1WDoCDUFQ/exec';
-  function call(op, year) {
-    return new Promise((resolve, reject) => {
-      const callback = 'bolaoCb_' + Date.now().toString(36) + Math.random().toString(36).slice(2);
-      const url = new URL(endpoint);
-      url.searchParams.set('bolaoApi', 'v1');
-      url.searchParams.set('op', op);
-      url.searchParams.set('callback', callback);
-      if (year != null) url.searchParams.set('year', String(year));
-      const script = document.createElement('script');
-      let timer;
-      function clean() {
-        clearTimeout(timer);
-        script.remove();
-        delete window[callback];
-      }
-      window[callback] = result => {
-        clean();
-        if (result && result.ok) resolve(result.data);
-        else reject(new Error(result?.error || 'Falha ao consultar os dados.'));
-      };
-      script.onerror = () => { clean(); reject(new Error('Falha ao conectar à planilha.')); };
-      timer = setTimeout(() => { clean(); reject(new Error('Tempo de consulta esgotado.')); }, 45000);
-      script.src = url.toString();
-      document.head.append(script);
+  let cache, loadedAt = 0;
+  function carregar() {
+    if (!cache || Date.now() - loadedAt > 60000) {
+      loadedAt = Date.now();
+      cache = fetch('dados.json?v='+loadedAt,{cache:'no-store'}).then(r => {
+        if (r.status === 404) return fetch('dados-fonte.json?v='+loadedAt,{cache:'no-store'});
+        return r;
+      }).then(r => {
+        if (!r.ok) throw Error('Falha ao carregar os dados.');
+        return r.json();
+      }).then(d => {
+        if (d.schema !== 1 || !d.home || !d.apostas) throw Error('Dados inválidos.');
+        return d;
+      }).catch(e => {cache = null; throw e;});
+    }
+    return cache;
+  }
+  function home(d) {
+    const ano = Number(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric'}).format(new Date()));
+    const pessoas = new Map();
+    d.home.ranking.filter(r => Number(r.position) === 1 && Number(r.year) < ano).forEach(r => {
+      if (!pessoas.has(r.player)) pessoas.set(r.player,new Set());
+      pessoas.get(r.player).add(Number(r.year));
     });
+    const champions = [...pessoas].map(([name,years]) => ({name,years:[...years].sort((a,b)=>a-b)}))
+      .sort((a,b)=>b.years.length-a.years.length || a.name.localeCompare(b.name,'pt-BR'));
+    return {...d.home, champions, currentYear:ano, defaultYear:ano,
+      years:[...new Set([...d.home.years,ano])].sort((a,b)=>a-b)};
   }
   function chain(success = () => {}, failure = () => {}) {
-    function run(op, year) { call(op, year).then(success, failure); }
     return {
-      withSuccessHandler(fn) { return chain(fn, failure); },
-      withFailureHandler(fn) { return chain(success, fn); },
-      dadosHomeFinalizada() { run('home'); },
-      dadosApostasPorEdicao(year) { run('apostas', year); },
-      lerPodioHome(year) { run('podio', year); }
+      withSuccessHandler(fn) {return chain(fn,failure);},
+      withFailureHandler(fn) {return chain(success,fn);},
+      dadosHomeFinalizada() {carregar().then(d=>home(d)).then(success,failure);},
+      dadosApostasPorEdicao(ano) {carregar().then(d=>d.apostas[String(ano)] || {headers:[],rows:[],links:[]}).then(success,failure);}
     };
   }
   return chain();
