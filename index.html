@@ -20,6 +20,19 @@ html,body{max-width:100%;margin:0}.main,.layout>*,section,aside{min-width:0}.tab
  .rolAdaptavel .botaoRolMobile span[aria-hidden="true"]{font-size:24px;line-height:1;margin-left:auto;flex-shrink:0}
 }
 </style>
+<style id="classificacao-mobile">
+@media(max-width:700px){
+ .main .tablewrap{width:100%;max-width:100%;min-width:0;overflow:visible}
+ .main .tablewrap table{width:100%;min-width:0!important;max-width:100%;table-layout:fixed}
+ .main .tablewrap th,.main .tablewrap td{padding:6px 2px;white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.25;vertical-align:top}
+ .main .tablewrap th{font-size:clamp(10px,2.7vw,12px)}
+ .main .tablewrap td{font-size:clamp(11px,3.2vw,14px)}
+ .main .tablewrap th:nth-child(1){width:16%}
+ .main .tablewrap th:nth-child(2){width:27%}
+ .main .tablewrap th:nth-child(3){width:35%}
+ .main .tablewrap th:nth-child(4){width:22%}
+}
+</style>
 </head><body>
 <header><img id="portrait" alt="José Alencar"><div><h1>⚰️💀 BOLÃO CAIXÃO 2027</h1><b>16º TROFÉU JOSÉ ALENCAR</b></div></header>
 <div id="status" role="status">Carregando dados…</div>
