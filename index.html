@@ -100,7 +100,7 @@ function selectYear(y){queueMicrotask(()=>ajustarEdicaoHome(Number(y)));atualiza
   const arquivo=catalogo[String(anoPodio)];
   if(!arquivo){aviso.classList.remove('indicadorCarregamento');aviso.textContent=anoPodio>=Number(data.currentYear)?'A ser definido.':'Nenhuma imagem cadastrada para esta edição.';return;}
   if(!['jpg','png','webp'].some(ext=>arquivo==='podio'+anoPodio+'.'+ext)){erroImagem();return;}
-  mostrarImagem(arquivo+'?v='+encodeURIComponent(arquivo),erroImagem);
+  mostrarImagem(arquivo+'?v='+Date.now(),erroImagem);
  }).catch(erroImagem);
 }
 function init(d){
