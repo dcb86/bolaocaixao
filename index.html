@@ -46,6 +46,10 @@ body.home-loading>header,body.home-loading>#status,body.home-loading>.layout{dis
 @keyframes pulsarCarregamento{0%,100%{opacity:1}50%{opacity:.5}}
 @media(prefers-reduced-motion:reduce){#loadingMessage{animation:none}}
 </style>
+<style id="indicadores-edicao">
+.indicadorCarregamento{color:#fff!important;font-style:italic;font-weight:400;animation:pulsarCarregamento 2s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.indicadorCarregamento{animation:none}}
+</style>
 </head><body class="home-loading">
 <div id="loadingScreen" aria-label="Carregamento do Bolão">
 <h1>⚰️💀 BOLÃO CAIXÃO</h1><div class="trofeu">TROFÉU JOSÉ ALENCAR</div>
@@ -57,7 +61,7 @@ body.home-loading>header,body.home-loading>#status,body.home-loading>.layout{dis
 <div id="status" role="status">Carregando dados…</div>
 <div class="layout"><aside><h2>Rol dos campeões</h2><div id="champs"></div></aside>
 <div class="main"><section><div class="toolbar"><h2 id="edition" style="margin:0">Edição</h2><label><select id="yearSelect" aria-label="Selecionar edição"></select></label></div><p id="winners"></p></section>
-<section><h2>Pódio oficial</h2><div class="podio"><img id="podImage" hidden alt="Pódio da edição" style="display:none"><span id="empty" class="muted">Nenhuma imagem cadastrada para esta edição.</span><button class="action" id="upload">Inserir imagem</button><input id="file" type="file" accept="image/*" hidden></div></section>
+<section><h2>Pódio oficial</h2><div class="podio"><img id="podImage" hidden alt="Pódio da edição" style="display:none"><span id="empty" class="indicadorCarregamento" role="status">Carregando imagem...</span><button class="action" id="upload">Inserir imagem</button><input id="file" type="file" accept="image/*" hidden></div></section>
 <section><h2>Classificação final</h2><div class="tablewrap"><table><thead><tr><th>Posição</th><th>Participante</th><th>Indicação</th><th>Pontuação</th></tr></thead><tbody id="rows"></tbody></table></div><p id="noRows" hidden>Sem pontuações registradas.</p></section></div></div>
 
 <script src="api.js"></script>
@@ -75,9 +79,17 @@ function selectYear(y){queueMicrotask(()=>ajustarEdicaoHome(Number(y)));atualiza
  const winners=rows.filter(r=>Number(r.position)===1).map(r=>r.player);
  $('winners').textContent=winners.length?(winners.length===1?'Campeão: ':'Campeões: ')+winners.join(' / '):(Number(y)===data.currentYear?'Disputa em andamento.':'Edição sem campeão registrado.');
  document.querySelectorAll('.year').forEach(b=>b.classList.toggle('active',Number(b.dataset.year)===year));
- $('podImage').style.display='none';$('empty').hidden=false;$('upload').textContent='Inserir imagem';
+ const imagem=$('podImage'), aviso=$('empty');
+ imagem.style.display='none';aviso.hidden=false;aviso.classList.add('indicadorCarregamento');aviso.textContent='Carregando imagem...';$('upload').textContent='Inserir imagem';
  const token=++request;
- bolaoApi.withSuccessHandler(src=>{if(token!==request)return;if(src){$('podImage').src=src;$('podImage').style.display='block';$('empty').hidden=true;$('upload').textContent='Substituir imagem'}}).withFailureHandler(fail).lerPodioHome(year);
+ const erroImagem=()=>{if(token!==request)return;aviso.classList.remove('indicadorCarregamento');aviso.textContent='Não foi possível carregar a imagem.'};
+ bolaoApi.withSuccessHandler(src=>{
+  if(token!==request)return;
+  if(!src){aviso.classList.remove('indicadorCarregamento');aviso.textContent=year>=Number(data.currentYear)?'A ser definido.':'Nenhuma imagem cadastrada para esta edição.';return;}
+  const preloading=new Image();
+  preloading.onload=()=>{if(token!==request)return;imagem.src=src;imagem.style.display='block';aviso.hidden=true;aviso.classList.remove('indicadorCarregamento');$('upload').textContent='Substituir imagem'};
+  preloading.onerror=erroImagem;preloading.src=src;
+ }).withFailureHandler(erroImagem).lerPodioHome(year);
 }
 function init(d){
  data=d;const portrait=$('portrait');portrait.onload=()=>{portrait.hidden=false};portrait.onerror=()=>{portrait.hidden=true};portrait.src='portrait.jpg';
@@ -124,7 +136,7 @@ function atualizarPainelHome(ano) {
   titulo.closest('section').insertAdjacentElement('afterend',painel);
  }
  const area=document.getElementById('tabelaApostasHome');
- area.textContent='Carregando apostas…';
+ const carregando=document.createElement('span');carregando.className='indicadorCarregamento';carregando.textContent='Carregando apostas...';area.replaceChildren(carregando);
  const versao=(atualizarPainelHome.versao||0)+1; atualizarPainelHome.versao=versao;
  bolaoApi.withSuccessHandler(d=>{
   if(versao!==atualizarPainelHome.versao) return;
@@ -212,8 +224,7 @@ function vigiarViradaHome() { if(typeof document==='undefined') return console.l
   const nomeList=nomes.length>1?nomes.slice(0,-1).join(', ')+' e '+nomes[nomes.length-1]:nomes[0];
   const mensagem=ano===Number(data.currentYear)?'Disputa em andamento.':ano>Number(data.currentYear)?'Disputa a ser iniciada.':nomeList||'Edição sem pontuações registradas.';
   linha.textContent=(ano<Number(data.currentYear)&&nomes.length>1?'Campeões: ':'Campeão: ')+mensagem;
-  const vazio=document.getElementById('empty');
-  if(vazio) vazio.textContent=ano>=Number(data.currentYear)?'A ser definido.':'Nenhuma imagem cadastrada para esta edição.';
+
  };
  const barra=document.querySelector('.toolbar'), seletor=document.getElementById('yearSelect');
  if(barra && seletor){
