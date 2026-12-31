@@ -83,13 +83,23 @@ function selectYear(y){queueMicrotask(()=>ajustarEdicaoHome(Number(y)));atualiza
  imagem.style.display='none';aviso.hidden=false;aviso.classList.add('indicadorCarregamento');aviso.textContent='Carregando imagem...';$('upload').textContent='Inserir imagem';
  const token=++request;
  const erroImagem=()=>{if(token!==request)return;aviso.classList.remove('indicadorCarregamento');aviso.textContent='Não foi possível carregar a imagem.'};
- bolaoApi.withSuccessHandler(src=>{
+ const anoPodio=year;
+ const mostrarImagem=(src,aoFalhar)=>{
   if(token!==request)return;
-  if(!src){aviso.classList.remove('indicadorCarregamento');aviso.textContent=year>=Number(data.currentYear)?'A ser definido.':'Nenhuma imagem cadastrada para esta edição.';return;}
   const preloading=new Image();
   preloading.onload=()=>{if(token!==request)return;imagem.src=src;imagem.style.display='block';aviso.hidden=true;aviso.classList.remove('indicadorCarregamento');$('upload').textContent='Substituir imagem'};
-  preloading.onerror=erroImagem;preloading.src=src;
- }).withFailureHandler(erroImagem).lerPodioHome(year);
+  preloading.onerror=()=>{if(token===request)aoFalhar()};preloading.src=src;
+ };
+ const carregarDaPlanilha=()=>{
+  if(token!==request)return;
+  bolaoApi.withSuccessHandler(src=>{
+   if(token!==request)return;
+   if(!src){aviso.classList.remove('indicadorCarregamento');aviso.textContent=anoPodio>=Number(data.currentYear)?'A ser definido.':'Nenhuma imagem cadastrada para esta edição.';return;}
+   mostrarImagem(src,erroImagem);
+  }).withFailureHandler(erroImagem).lerPodioHome(anoPodio);
+ };
+ if(anoPodio>=2012 && anoPodio<=2025) mostrarImagem('podio'+anoPodio+'.jpg',carregarDaPlanilha);
+ else carregarDaPlanilha();
 }
 function init(d){
  data=d;const portrait=$('portrait');portrait.onload=()=>{portrait.hidden=false};portrait.onerror=()=>{portrait.hidden=true};portrait.src='portrait.jpg';
