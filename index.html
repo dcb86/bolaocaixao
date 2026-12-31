@@ -69,6 +69,13 @@ body.home-loading>header,body.home-loading>#status,body.home-loading>.layout{dis
 const $=id=>document.getElementById(id);
 let data=null,year=null,request=0;
 let catalogoPodiosPromise;
+function anoBrasil(instante=new Date()){
+ return Number(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric'}).format(instante));
+}
+function campeoesEncerrados(lista){
+ const atual=anoBrasil();
+ return lista.map(c=>({...c,years:c.years.filter(y=>Number(y)<atual)})).filter(c=>c.years.length);
+}
 function obterCatalogoPodios(){
  if(!catalogoPodiosPromise) catalogoPodiosPromise=fetch('podios.json?v='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Catálogo indisponível');return r.json()}).catch(e=>{catalogoPodiosPromise=null;throw e});
  return catalogoPodiosPromise;
@@ -82,13 +89,16 @@ function selectYear(y){queueMicrotask(()=>ajustarEdicaoHome(Number(y)));atualiza
  $('rows').replaceChildren();$('noRows').hidden=rows.length>0;
  rows.forEach(r=>{const tr=el('tr');if(Number(r.position)===1)tr.className='winner';[r.position,r.player,r.pick,r.points].forEach(v=>tr.append(el('td',v)));$('rows').append(tr)});
  const winners=rows.filter(r=>Number(r.position)===1).map(r=>r.player);
- $('winners').textContent=winners.length?(winners.length===1?'Campeão: ':'Campeões: ')+winners.join(' / '):(Number(y)===data.currentYear?'Disputa em andamento.':'Edição sem campeão registrado.');
+ $('winners').textContent=year>=anoBrasil()?(year===anoBrasil()?'Disputa em andamento.':'Disputa a ser iniciada.'):winners.length?(winners.length===1?'Campeão: ':'Campeões: ')+winners.join(' / '):(Number(y)===data.currentYear?'Disputa em andamento.':'Edição sem campeão registrado.');
  document.querySelectorAll('.year').forEach(b=>b.classList.toggle('active',Number(b.dataset.year)===year));
  const imagem=$('podImage'), aviso=$('empty');
- imagem.style.display='none';aviso.hidden=false;aviso.classList.add('indicadorCarregamento');aviso.textContent='Carregando imagem...';$('upload').textContent='Inserir imagem';
+ imagem.style.display='none';imagem.removeAttribute('src');aviso.hidden=false;aviso.classList.add('indicadorCarregamento');aviso.textContent='Carregando imagem...';$('upload').textContent='Inserir imagem';
  const token=++request;
  const erroImagem=()=>{if(token!==request)return;aviso.classList.remove('indicadorCarregamento');aviso.textContent='Não foi possível carregar a imagem.'};
  const anoPodio=year;
+ if(anoPodio>=anoBrasil()){
+  aviso.classList.remove('indicadorCarregamento');aviso.textContent='A ser definido.';return;
+ }
  const mostrarImagem=(src,aoFalhar)=>{
   if(token!==request)return;
   const preloading=new Image();
@@ -104,9 +114,9 @@ function selectYear(y){queueMicrotask(()=>ajustarEdicaoHome(Number(y)));atualiza
  }).catch(erroImagem);
 }
 function init(d){
- data=d;const portrait=$('portrait');portrait.onload=()=>{portrait.hidden=false};portrait.onerror=()=>{portrait.hidden=true};portrait.src='portrait.jpg';
+ data=d;data.currentYear=anoBrasil();const portrait=$('portrait');portrait.onload=()=>{portrait.hidden=false};portrait.onerror=()=>{portrait.hidden=true};portrait.src='portrait.jpg';
  d.years.forEach(y=>{const o=el('option',y);o.value=y;$('yearSelect').append(o)});
- renderizarRolAgrupado(d.champions);status('');selectYear(d.defaultYear);
+ renderizarRolAgrupado(campeoesEncerrados(d.champions));status('');selectYear(d.defaultYear);
  clearTimeout(loadingTimer);$('loadingScreen').hidden=true;document.body.classList.remove('home-loading');
 }
 $('yearSelect').onchange=e=>selectYear(e.target.value);
@@ -202,25 +212,44 @@ function preencherCelulaAposta(td, valor, link) {
     } else td.append(document.createTextNode(parte));
   });
 }
-function vigiarViradaHome() { if(typeof document==='undefined') return console.log(JSON.stringify({entrada:doGet().getContent().includes('aprimorarTabelaApostas'),dados:doGet().getContent().includes('.dadosHomeFinalizada()'),links:doGet().getContent().includes('.dadosApostasComLinks_(ano)')}));
-  let buscando=false;
-  function verificar() {
-    if(typeof data==='undefined' || !data || buscando) return;
-    const ano=Number(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric'}).format(new Date()));
-    if(ano===Number(data.currentYear)) return;
-    buscando=true;
-    bolaoApi.withSuccessHandler(d=>{
-      buscando=false; data=d; renderizarRolAgrupado(d.champions);
-      const seletor=document.getElementById('yearSelect');
-      seletor.replaceChildren();
-      d.years.forEach(y=>{const o=document.createElement('option'); o.value=y; o.textContent=y; seletor.append(o);});
-      selectYear(d.defaultYear);
-    }).withFailureHandler(()=>{buscando=false;}).dadosHomeFinalizada();
+function vigiarViradaHome(){
+ let timer,atualizando=false;
+ function proximaVirada(){
+  let lo=Date.now(),hi=Date.UTC(anoBrasil()+1,0,3);
+  const atual=anoBrasil(new Date(lo));
+  while(hi-lo>1){const meio=Math.floor((lo+hi)/2);if(anoBrasil(new Date(meio))===atual)lo=meio;else hi=meio;}
+  return hi;
+ }
+ function agendar(){
+  clearTimeout(timer);
+  timer=setTimeout(verificar,Math.max(1,Math.min(2147483000,proximaVirada()-Date.now())));
+ }
+ function atualizarDados(){
+  if(atualizando)return;
+  atualizando=true;
+  bolaoApi.withSuccessHandler(d=>{
+   atualizando=false;
+   const selecionado=year;
+   data=d;data.currentYear=anoBrasil();
+   renderizarRolAgrupado(campeoesEncerrados(d.champions));
+   const seletor=$('yearSelect');seletor.replaceChildren();
+   d.years.forEach(y=>{const o=el('option',y);o.value=y;seletor.append(o);});
+   selectYear(d.years.some(y=>Number(y)===selecionado)?selecionado:d.defaultYear);
+  }).withFailureHandler(()=>{atualizando=false;setTimeout(atualizarDados,30000);}).dadosHomeFinalizada();
+ }
+ function verificar(){
+  if(data && Number(data.currentYear)!==anoBrasil()){
+   data.currentYear=anoBrasil();
+   renderizarRolAgrupado(campeoesEncerrados(data.champions));
+   if(year!==null)selectYear(year);
+   atualizarDados();
   }
-  setInterval(verificar,60000);
-  document.addEventListener('visibilitychange',verificar);
-}
-;vigiarViradaHome();</script><script>(function atualizarCabecalhoEdicao() {
+  agendar();
+ }
+ agendar();
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)verificar();});
+ window.addEventListener('focus',verificar);
+};vigiarViradaHome();</script><script>(function atualizarCabecalhoEdicao() {
  const original=selectYear;
  selectYear=function(y){
   original(y);
