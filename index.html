@@ -68,6 +68,11 @@ body.home-loading>header,body.home-loading>#status,body.home-loading>.layout{dis
 <script>
 const $=id=>document.getElementById(id);
 let data=null,year=null,request=0;
+let catalogoPodiosPromise;
+function obterCatalogoPodios(){
+ if(!catalogoPodiosPromise) catalogoPodiosPromise=fetch('podios.json?v='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Catálogo indisponível');return r.json()}).catch(e=>{catalogoPodiosPromise=null;throw e});
+ return catalogoPodiosPromise;
+}
 function status(s){$('status').textContent=s}
 function fail(e){status('Erro: '+(e.message||e))}
 function el(tag,txt){const x=document.createElement(tag);if(txt!==undefined)x.textContent=txt;return x}
@@ -90,16 +95,14 @@ function selectYear(y){queueMicrotask(()=>ajustarEdicaoHome(Number(y)));atualiza
   preloading.onload=()=>{if(token!==request)return;imagem.src=src;imagem.style.display='block';aviso.hidden=true;aviso.classList.remove('indicadorCarregamento');$('upload').textContent='Substituir imagem'};
   preloading.onerror=()=>{if(token===request)aoFalhar()};preloading.src=src;
  };
- const carregarDaPlanilha=()=>{
+ const anoPodio=year;
+ obterCatalogoPodios().then(catalogo=>{
   if(token!==request)return;
-  bolaoApi.withSuccessHandler(src=>{
-   if(token!==request)return;
-   if(!src){aviso.classList.remove('indicadorCarregamento');aviso.textContent=anoPodio>=Number(data.currentYear)?'A ser definido.':'Nenhuma imagem cadastrada para esta edição.';return;}
-   mostrarImagem(src,erroImagem);
-  }).withFailureHandler(erroImagem).lerPodioHome(anoPodio);
- };
- if(anoPodio>=2012 && anoPodio<=2025) mostrarImagem('podio'+anoPodio+'.jpg',carregarDaPlanilha);
- else carregarDaPlanilha();
+  const arquivo=catalogo[String(anoPodio)];
+  if(!arquivo){aviso.classList.remove('indicadorCarregamento');aviso.textContent=anoPodio>=Number(data.currentYear)?'A ser definido.':'Nenhuma imagem cadastrada para esta edição.';return;}
+  if(!['jpg','png','webp'].some(ext=>arquivo==='podio'+anoPodio+'.'+ext)){erroImagem();return;}
+  mostrarImagem(arquivo+'?v='+encodeURIComponent(arquivo),erroImagem);
+ }).catch(erroImagem);
 }
 function init(d){
  data=d;const portrait=$('portrait');portrait.onload=()=>{portrait.hidden=false};portrait.onerror=()=>{portrait.hidden=true};portrait.src='portrait.jpg';
