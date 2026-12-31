@@ -95,7 +95,6 @@ function selectYear(y){queueMicrotask(()=>ajustarEdicaoHome(Number(y)));atualiza
   preloading.onload=()=>{if(token!==request)return;imagem.src=src;imagem.style.display='block';aviso.hidden=true;aviso.classList.remove('indicadorCarregamento');$('upload').textContent='Substituir imagem'};
   preloading.onerror=()=>{if(token===request)aoFalhar()};preloading.src=src;
  };
- const anoPodio=year;
  obterCatalogoPodios().then(catalogo=>{
   if(token!==request)return;
   const arquivo=catalogo[String(anoPodio)];
