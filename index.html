@@ -39,8 +39,8 @@ body.home-loading>header,body.home-loading>#status,body.home-loading>.layout{dis
 #loadingScreen{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px;background:#000;color:#edc16d;box-sizing:border-box}
 #loadingScreen[hidden],#portrait[hidden],#loadingRetry[hidden]{display:none!important}
 #loadingScreen h1{font-size:clamp(22px,5vw,36px);line-height:1.2;margin:0 0 7px;color:#edc16d}
-#loadingScreen .trofeu{font-size:clamp(14px,3vw,20px);font-weight:700;letter-spacing:.03em}
-#loadingMessage{margin:28px 0 0;color:#f5d894;font-size:clamp(16px,3.8vw,22px);font-weight:600;animation:pulsarCarregamento 2s ease-in-out infinite}
+#loadingScreen .trofeu{font-size:clamp(14px,3vw,20px);font-weight:700;letter-spacing:.03em;color:#fff}
+#loadingMessage{margin:28px 0 0;color:#f5d894;font-size:clamp(16px,3.8vw,22px);font-weight:400;font-style:italic;animation:pulsarCarregamento 2s ease-in-out infinite}
 #loadingScreen.erro #loadingMessage{animation:none}
 #loadingRetry{margin-top:16px;padding:8px 16px;border:1px solid #695332;border-radius:6px;color:#f2c774;background:#272218;cursor:pointer}
 @keyframes pulsarCarregamento{0%,100%{opacity:1}50%{opacity:.5}}
