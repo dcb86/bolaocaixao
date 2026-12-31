@@ -50,7 +50,7 @@ body.home-loading>header,body.home-loading>#status,body.home-loading>.layout{dis
 .indicadorCarregamento{color:#fff!important;font-style:italic;font-weight:400;animation:pulsarCarregamento 2s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){.indicadorCarregamento{animation:none}}
 </style>
-</head><body class="home-loading">
+<style>#secaoPodio[hidden]{display:none!important}</style></head><body class="home-loading">
 <div id="loadingScreen" aria-label="Carregamento do Bolão">
 <h1>⚰️💀 BOLÃO CAIXÃO</h1><div class="trofeu">TROFÉU JOSÉ ALENCAR</div>
 <p id="loadingMessage" role="status" aria-live="polite">Carregando dados...</p>
@@ -61,7 +61,7 @@ body.home-loading>header,body.home-loading>#status,body.home-loading>.layout{dis
 <div id="status" role="status">Carregando dados…</div>
 <div class="layout"><aside><h2>Rol dos campeões</h2><div id="champs"></div></aside>
 <div class="main"><section><div class="toolbar"><h2 id="edition" style="margin:0">Edição</h2><label><select id="yearSelect" aria-label="Selecionar edição"></select></label></div><p id="winners"></p></section>
-<section><h2>Pódio oficial</h2><div class="podio"><img id="podImage" hidden alt="Pódio da edição" style="display:none"><span id="empty" class="indicadorCarregamento" role="status">Carregando imagem...</span><button class="action" id="upload">Inserir imagem</button><input id="file" type="file" accept="image/*" hidden></div></section>
+<section id="secaoPodio" hidden><h2>Pódio oficial</h2><div class="podio"><img id="podImage" hidden alt="Pódio da edição" style="display:none"><span id="empty" class="indicadorCarregamento" role="status">Carregando imagem...</span><button class="action" id="upload">Inserir imagem</button><input id="file" type="file" accept="image/*" hidden></div></section>
 <section><h2>Classificação final</h2><div class="tablewrap"><table><thead><tr><th>Posição</th><th>Participante</th><th>Indicação</th><th>Pontuação</th></tr></thead><tbody id="rows"></tbody></table></div><p id="noRows" hidden>Sem pontuações registradas.</p></section></div></div>
 
 <script src="api.js"></script>
@@ -83,7 +83,7 @@ function obterCatalogoPodios(){
 function status(s){$('status').textContent=s}
 function fail(e){status('Erro: '+(e.message||e))}
 function el(tag,txt){const x=document.createElement(tag);if(txt!==undefined)x.textContent=txt;return x}
-function selectYear(y){queueMicrotask(()=>ajustarEdicaoHome(Number(y)));atualizarPainelHome(Number(y));
+function selectYear(y){$('secaoPodio').hidden=Number(y)>=anoBrasil();queueMicrotask(()=>ajustarEdicaoHome(Number(y)));atualizarPainelHome(Number(y));
  year=Number(y);$('yearSelect').value=String(year);$('edition').textContent='Edição '+year;
  const rows=data.ranking.filter(r=>r.year===year);
  $('rows').replaceChildren();$('noRows').hidden=rows.length>0;
