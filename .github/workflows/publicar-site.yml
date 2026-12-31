@@ -1,0 +1,50 @@
+name: Publicar Bolão Caixão
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'dados-fonte.json'
+      - 'index.html'
+      - 'api.js'
+      - 'podio*'
+      - 'portrait.jpg'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publicar:
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Preparar e validar dados públicos
+        run: |
+          mkdir -p _site
+          cp index.html api.js portrait.jpg podios.json _site/
+          for f in podio*.jpg podio*.png podio*.webp; do
+            if [ -f "$f" ]; then cp "$f" _site/; fi
+          done
+          node <<'NODE'
+          const fs = require('node:fs');
+          const d = JSON.parse(fs.readFileSync('dados-fonte.json','utf8'));
+          if (d.schema !== 1 || !Array.isArray(d.home?.ranking) || !d.home.ranking.length || !Array.isArray(d.home.champions) || !Array.isArray(d.home.years) || !d.apostas) throw Error('Dados inválidos');
+          for (const ano of d.home.years) {
+            const a = d.apostas[String(ano)];
+            if (!a || !Array.isArray(a.headers) || !Array.isArray(a.rows) || !Array.isArray(a.links)) throw Error('Dados de apostas inválidos: '+ano);
+          }
+          fs.writeFileSync('_site/dados.json', JSON.stringify(d));
+          NODE
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Publicar no GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4
